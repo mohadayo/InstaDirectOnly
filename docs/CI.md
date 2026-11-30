@@ -11,9 +11,11 @@
 - [1. ワークフロー一覧](#1-ワークフロー一覧)
 - [2. actionlint](#2-actionlint)
 - [3. link-check](#3-link-check)
-- [4. stale](#4-stale)
-- [5. ワークフローを追加・変更する時のガイド](#5-ワークフローを追加変更する時のガイド)
-- [6. トラブルシューティング](#6-トラブルシューティング)
+- [4. markdownlint](#4-markdownlint)
+- [5. validate-cff](#5-validate-cff)
+- [6. stale](#6-stale)
+- [7. ワークフローを追加・変更する時のガイド](#7-ワークフローを追加変更する時のガイド)
+- [8. トラブルシューティング](#8-トラブルシューティング)
 
 ## 1. ワークフロー一覧
 
@@ -21,9 +23,13 @@
 | :-- | :-- | :-- | :-- | :-- |
 | [actionlint](#2-actionlint) | [`.github/workflows/actionlint.yml`](../.github/workflows/actionlint.yml) | `push` / `pull_request`（ワークフロー YAML の変更時）+ 手動 | `contents: read` | PR がマージ不可（ワークフロー YAML の構文・shellcheck エラー検知） |
 | [link-check](#3-link-check) | [`.github/workflows/link-check.yml`](../.github/workflows/link-check.yml) | 週次（月曜 00:00 UTC）+ `main` への Markdown 変更 push + 手動 | `contents: read` | 通知のみ（`pull_request` トリガー無し）。リンク切れの早期検知 |
-| [stale](#4-stale) | [`.github/workflows/stale.yml`](../.github/workflows/stale.yml) | 日次（01:30 UTC）+ 手動 | `issues: write` / `pull-requests: write` | 通知のみ。長期未更新の Issue / PR にラベル付け・自動クローズ |
+| [markdownlint](#4-markdownlint) | [`.github/workflows/markdownlint.yml`](../.github/workflows/markdownlint.yml) | `push` / `pull_request`（`**/*.md` または設定変更時）+ 手動 | `contents: read` | PR がマージ不可（Markdown の構造上の問題を検知） |
+| [validate-cff](#5-validate-cff) | [`.github/workflows/validate-cff.yml`](../.github/workflows/validate-cff.yml) | `push` / `pull_request`（`CITATION.cff` 変更時）+ 手動 | `contents: read` | PR がマージ不可（`CITATION.cff` のスキーマエラーを検知） |
+| [stale](#6-stale) | [`.github/workflows/stale.yml`](../.github/workflows/stale.yml) | 日次（01:30 UTC）+ 手動 | `issues: write` / `pull-requests: write` | 通知のみ。長期未更新の Issue / PR にラベル付け・自動クローズ |
 
 > 注: 本リポジトリはコード自体（Swift / iOS）のビルド・テストを実行する CI は現時点で導入されていません。ローカルでのビルド・テスト手順は [`docs/DEV_COMMANDS.md`](./DEV_COMMANDS.md) と [`docs/TESTING.md`](./TESTING.md) を参照してください。Swift ビルドを含む CI 導入は将来的な改善候補です。
+>
+> 注: スペルチェックを担う [`typos`](../.github/workflows/typos.yml) ワークフローは本一覧に未記載だが、これは [#165](https://github.com/mohadayo/InstaDirectOnly/issues/165) で別途追記予定のため意図的に本 PR のスコープから外している。
 
 ## 2. actionlint
 
@@ -60,7 +66,40 @@
   3. 一時的な失敗は再実行（`workflow_dispatch`）で解消することが多い
   4. bot がブロックされる新規ドメインは、必要に応じて `--exclude` の追加を検討する
 
-## 4. stale
+## 4. markdownlint
+
+- **目的**: リポジトリ配下の Markdown ファイル（`**/*.md`）の構造上の問題（見出し階層の飛び・リスト記法の不統一・コードブロック周辺の空行欠落・箇条書き末尾の空白など）を [`DavidAnson/markdownlint-cli2`](https://github.com/DavidAnson/markdownlint-cli2) で検出し、PR / push 時点で早期検知する。URL 生存性は [link-check](#3-link-check)、スペルは `typos` と役割を分けている。
+- **トリガー**:
+  - `push`（`main` ブランチかつ `**/*.md` / `.markdownlint-cli2.jsonc` / 本ワークフロー YAML の変更を含む場合）
+  - `pull_request`（同上のパスフィルタ）
+  - `workflow_dispatch`（手動実行）
+- **権限**: `contents: read`（読み取り専用）
+- **並行制御**: `concurrency: markdownlint-${{ github.ref }}` / `cancel-in-progress: true`
+- **タイムアウト**: 5 分
+- **依存**: Node.js 20 を `actions/setup-node@v4` で導入し、`npx --yes markdownlint-cli2@0.14.0` を実行する。バージョンは明示的にピン留め（再現性・供給連鎖観点）。
+- **検査ルール**: [`.markdownlint-cli2.jsonc`](../.markdownlint-cli2.jsonc) に集約。日本語ドキュメントが中心のため、行長 (MD013) ・コードブロック言語指定 (MD040) ・見出し末尾句読点 (MD026) 等は緩める。構造観点のルールは原則有効のまま維持。
+- **失敗時の対処**:
+  1. ジョブログで `MD0xx` のルール ID と行番号を確認する
+  2. ローカルで再現するには `npx --yes markdownlint-cli2@0.14.0` を実行する
+  3. ルール単位の除外は `.markdownlint-cli2.jsonc` で設定する。個別ファイル固有の事情がある場合は該当 Markdown 内に `<!-- markdownlint-disable MDxxx -->` を記載し、理由をコメントで残す。
+
+## 5. validate-cff
+
+- **目的**: リポジトリ直下の [`CITATION.cff`](../CITATION.cff)（Citation File Format 1.2.0）がスキーマ的に正しいかを [`citation-file-format/cffconvert`](https://github.com/citation-file-format/cffconvert) の `--validate` モードで検証し、引用メタデータの破損を PR / push 時点で検知する。外部ネットワーク到達性には依存しない。
+- **トリガー**:
+  - `push`（`main` ブランチかつ `CITATION.cff` または本ワークフロー YAML の変更を含む場合）
+  - `pull_request`（同上のパスフィルタ）
+  - `workflow_dispatch`（手動実行）
+- **権限**: `contents: read`（読み取り専用）
+- **並行制御**: `concurrency: validate-cff-${{ github.ref }}` / `cancel-in-progress: true`
+- **タイムアウト**: 5 分
+- **依存**: Python 3.12 を `actions/setup-python@v5` で導入し、`cffconvert==2.0.0` を `pip install` で固定導入する。バージョンはピン留めしローカル (`make validate-cff`) と CI でズレないようにする。
+- **失敗時の対処**:
+  1. ジョブログで `cffconvert` の出力を確認し、どのキー・値がスキーマから外れているかを特定する
+  2. ローカルで再現するには `make validate-cff`（もしくは `python -m pip install --user cffconvert==2.0.0 && cffconvert --infile CITATION.cff --validate`）を実行する
+  3. YAML としての構文エラーは `.editorconfig` / エディタ側の YAML lint で、スキーマ違反は [Citation File Format 仕様](https://github.com/citation-file-format/citation-file-format) を参照して修正する
+
+## 6. stale
 
 - **目的**: 長期間更新のない Issue / Pull Request に対して自動的にラベル付け・通知を行い、一定期間経過後に自動でクローズする。個人メンテナの棚卸し負担を減らし、生きた課題に集中する。
 - **トリガー**:
@@ -87,7 +126,7 @@
   2. 継続対応する予定であれば `pinned` / `in-progress` などの除外ラベルを付与する
   3. マイルストーンを付与するのも有効（自動除外対象になる）
 
-## 5. ワークフローを追加・変更する時のガイド
+## 7. ワークフローを追加・変更する時のガイド
 
 - **静的解析を通す**: 変更後は `actionlint` ワークフローが自動で走ります。ローカルで先に検証したい場合は `brew install actionlint && actionlint -color .github/workflows/*.yml` を実行してください。
 - **権限は最小に**: 各ジョブの `permissions:` は必要な範囲だけを列挙します（デフォルトの `contents: read` を維持し、書き込みが必要なジョブでのみ拡張する）。
@@ -96,7 +135,7 @@
 - **サードパーティ Action は SHA ピン留めを検討**: セキュリティ上重要なジョブでは、`@v4` のようなタグ参照ではなく SHA によるピン留めを検討してください（現状はメジャータグ参照で運用）。
 - **ドキュメント同期**: 新規ワークフローを追加した場合は、本ファイルの「[1. ワークフロー一覧](#1-ワークフロー一覧)」テーブルと個別節を追加し、[`docs/README.md`](./README.md) 側のインデックスも合わせて更新してください。
 
-## 6. トラブルシューティング
+## 8. トラブルシューティング
 
 - **ジョブが起動しない**
   - `paths:` フィルタで対象パスが除外されている可能性があります。`.github/workflows/*.yml` の `on:` セクションを確認してください。
@@ -105,9 +144,14 @@
   - `.github/actionlint.yml`（または `.yaml`）で除外設定を追加できます。設定を追加した場合は、根拠と再検討時期をコメントで残してください。
 - **`link-check` が特定ドメインで落ち続ける**
   - `--exclude` や `--exclude-file` を追加して除外する方針を検討します。プロジェクトとして生存性を確認したいドメインは、除外前に許容ステータスコードの追加で救えないかを検討してください。
+- **`markdownlint` が広範囲で落ちる**
+  - まず `.markdownlint-cli2.jsonc` 側で緩めるべきルールか個別の書式修正かを切り分けます。日本語ドキュメント特有の事情でルール自体を緩めるべきと判断した場合は、設定ファイル側にコメントで根拠を残します。ピン留めバージョン (`markdownlint-cli2@0.14.0`) 更新でルール挙動が変わった場合は、変更履歴をワークフローの冒頭コメントに追記します。
+- **`validate-cff` がスキーマエラーで落ちる**
+  - `cffconvert --infile CITATION.cff --validate` のメッセージから違反キーを特定し、[Citation File Format 仕様](https://github.com/citation-file-format/citation-file-format) に沿って修正します。`cff-version` を上げる場合は `cffconvert` のピン留めバージョン (`2.0.0`) で対応しているかを事前確認してください。
 - **`stale` が意図せず大量に走ってしまった**
   - `operations-per-run` を一時的に小さくして影響範囲を絞り、`exempt-*-labels` の付与漏れを見直します。既にクローズされた Issue / PR は再オープンしてから対応します。
 
 ## 変更履歴
 
 - 2026-09: 初版作成。既存の `actionlint` / `link-check` / `stale` ワークフローを一次リファレンスとしてまとめた。
+- 2026-11: `markdownlint` / `validate-cff` ワークフローを一覧テーブルと個別節に追記し、節番号を再採番 (`stale` を §4→§6 / ガイド §5→§7 / トラブルシューティング §6→§8)。`typos` ワークフローは #165 で別途追記予定のため本改訂では触れない旨を一覧直後に明記。
