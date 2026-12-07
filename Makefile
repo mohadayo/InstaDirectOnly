@@ -97,6 +97,27 @@ typos-fix: ## typos の自動修正を実行 (--write-changes)
 	}
 	typos --config ./.typos.toml --write-changes
 
+# ===== Markdown lint =====
+# `.github/workflows/markdownlint.yml` が CI で走らせる `markdownlint-cli2@0.14.0` と
+# 同じバージョン・同じ設定 (`.markdownlint-cli2.jsonc`) をローカルで実行できるようにする。
+# CI 失敗の切り分けや Markdown 編集時の事前確認で使う。
+# バージョンは CI (markdownlint.yml) と揃えて `0.14.0` 固定。
+.PHONY: markdownlint
+markdownlint: ## markdownlint-cli2 で Markdown の構造検査 (要: Node.js / npx)
+	@command -v npx >/dev/null 2>&1 || { \
+		echo "npx が見つかりません。Node.js (https://nodejs.org/) を導入してください（CI では Node.js 20 を利用）。"; \
+		exit 1; \
+	}
+	npx --yes markdownlint-cli2@0.14.0
+
+.PHONY: markdownlint-fix
+markdownlint-fix: ## markdownlint-cli2 の自動修正を実行 (--fix)
+	@command -v npx >/dev/null 2>&1 || { \
+		echo "npx が見つかりません。Node.js (https://nodejs.org/) を導入してください（CI では Node.js 20 を利用）。"; \
+		exit 1; \
+	}
+	npx --yes markdownlint-cli2@0.14.0 --fix
+
 # ===== Link check =====
 # `.github/workflows/link-check.yml` が CI で走らせる `lychee-action` と
 # 同じ引数 (--accept / --timeout / --retry-wait-time / --max-retries /
