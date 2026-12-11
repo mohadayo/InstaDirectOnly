@@ -21,6 +21,8 @@
 | `make typos`      | `crate-ci/typos` によるスペルチェック（CI と同じ `.typos.toml` を使用） | `typos`（`make setup` で導入可能）                        |
 | `make typos-fix`  | typos の自動修正（`--write-changes`）                                | 同上                                                        |
 | `make link-check` | `lychee` で Markdown のリンク切れを検査（CI と同じ引数を使用）       | `lychee`（`make setup` で導入可能）、ネットワーク接続       |
+| `make markdownlint` | `markdownlint-cli2` で Markdown の構造検査（CI と同じ `0.14.0` 固定） | Node.js / `npx`                                           |
+| `make markdownlint-fix` | `markdownlint-cli2` の自動修正（`--fix`）                        | 同上                                                        |
 | `make validate-cff` | `CITATION.cff` のスキーマ検証（CI と同じ `cffconvert --validate`、バージョンも `2.0.0` 固定） | `cffconvert`（`python -m pip install --user cffconvert==2.0.0`） |
 | `make clean`      | `xcodebuild clean` と `build` / `DerivedData` ディレクトリの削除     | Xcode                                                       |
 | `make open`       | `InstaDirectOnly.xcodeproj` を Xcode で開く                          | Xcode                                                       |
@@ -79,11 +81,12 @@ make build
 make test          # 事前にテストターゲット登録が必要（下記参照）
 ```
 
-自動修正できる SwiftLint 違反・typos はまとめて直せます:
+自動修正できる SwiftLint 違反・typos・Markdown 構造警告はまとめて直せます:
 
 ```bash
 make lint-fix
 make typos-fix
+make markdownlint-fix
 ```
 
 ### 3. PR を出す前のチェック
@@ -96,13 +99,14 @@ make build
 make test
 ```
 
-Markdown ファイルを編集した PR では、CI の `link-check` ワークフローが落ちていないかをローカルで事前確認できます（外部ネットワークへの到達を伴います）。
+Markdown ファイルを編集した PR では、CI の `link-check` / `markdownlint` ワークフローが落ちていないかをローカルで事前確認できます（`link-check` は外部ネットワークへの到達を伴います）。
 
 ```bash
 make link-check
+make markdownlint
 ```
 
-CI と同じ条件で確認したい場合は `DESTINATION` を CI ワークフロー（`.github/workflows/`）と揃えてください。`make typos` は CI (`.github/workflows/typos.yml`) と同じ設定ファイル (`.typos.toml`) を参照するため、CI 失敗の切り分けにも使えます。`make link-check` も CI (`.github/workflows/link-check.yml`) と同じ `--accept` / `--timeout` / `--retry-wait-time` / `--max-retries` / `--max-concurrency` オプションで `lychee` を呼び出すため、同様の切り分け用途に使えます。
+CI と同じ条件で確認したい場合は `DESTINATION` を CI ワークフロー（`.github/workflows/`）と揃えてください。`make typos` は CI (`.github/workflows/typos.yml`) と同じ設定ファイル (`.typos.toml`) を参照するため、CI 失敗の切り分けにも使えます。`make link-check` も CI (`.github/workflows/link-check.yml`) と同じ `--accept` / `--timeout` / `--retry-wait-time` / `--max-retries` / `--max-concurrency` オプションで `lychee` を呼び出すため、同様の切り分け用途に使えます。`make markdownlint` は CI (`.github/workflows/markdownlint.yml`) と同じ `markdownlint-cli2@0.14.0` を `npx` 経由で実行し、設定ファイル `.markdownlint-cli2.jsonc` を自動参照します。
 
 `CITATION.cff` を編集した PR では、`validate-cff` ワークフロー (`.github/workflows/validate-cff.yml`) が CI で走ります。ローカルでも `make validate-cff` を実行すると同じ `cffconvert --validate` で事前検証できます（CI と同じ `cffconvert==2.0.0` を利用）。
 
@@ -164,6 +168,9 @@ lychee \
   --max-retries 2 \
   --exclude-mail \
   './**/*.md'
+
+# make markdownlint と等価
+npx --yes markdownlint-cli2@0.14.0
 
 # make validate-cff と等価
 cffconvert --infile CITATION.cff --validate
