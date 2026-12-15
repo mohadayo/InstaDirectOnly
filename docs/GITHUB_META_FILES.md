@@ -55,7 +55,8 @@
 - 現状の対象エコシステムは `github-actions` のみ。Swift Package Manager の依存は空のため `swift` は未登録。SPM 依存を追加した際は別途登録する運用。
 - 実行間隔は `weekly`（月曜 09:00 Asia/Tokyo）。コミットプレフィックスは `chore`、ラベルは `dependencies` / `ci` を付与する。
 - オープン PR 上限は 5。レビュー滞留を避けるための設定。
-- **連携**: 付与される `dependencies` / `ci` ラベルは `.github/release.yml` の `Dependencies` / `CI` カテゴリに吸収され、リリースノート本体のノイズを減らす設計。片方だけ変更するとリリースノート上の分類が崩れる。
+- **グルーピング**: `groups.github-actions-minor-patch` で `minor` / `patch` 更新を 1 本の PR に集約する。`major` 更新は互換性影響を個別に確認したいため意図的にグループへ含めず、従来通り 1 件ずつ独立 PR として届く。1 人メンテナ運用でのレビュー負荷と `open-pull-requests-limit` 枠の消費を抑えるための設計。
+- **連携**: 付与される `dependencies` / `ci` ラベルは `.github/release.yml` の `Dependencies` / `CI` カテゴリに吸収され、リリースノート本体のノイズを減らす設計。片方だけ変更するとリリースノート上の分類が崩れる。グループ PR にも同じラベルが付与されるため、集約後もリリースノート上の分類は維持される。
 
 ### `.github/release.yml`
 
