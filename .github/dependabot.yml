@@ -13,8 +13,14 @@
 #     など) に合わせて `chore` を使用。
 #   - PR には `dependencies` / `ci` ラベルを付与し、ステータス把握を容易にする。
 #   - `open-pull-requests-limit` はレビュー滞留を避けるため 5 に制限。
+#   - `groups` により `minor` / `patch` 更新を 1 本の PR に集約し、1 人メンテナ
+#     運用でのレビュー負荷と `open-pull-requests-limit` 枠の消費を抑える。
+#     互換性影響を個別に確認したい `major` 更新は意図的にグループから除外し、
+#     従来通り 1 件ずつ独立 PR として届くようにする。
 #
-# 参考: https://docs.github.com/ja/code-security/dependabot
+# 参考:
+#   - https://docs.github.com/ja/code-security/dependabot
+#   - https://docs.github.com/ja/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file#groups
 
 version: 2
 updates:
@@ -32,3 +38,13 @@ updates:
     labels:
       - "dependencies"
       - "ci"
+    groups:
+      # minor / patch 更新は 1 本の PR にまとめる。
+      # major 更新は互換性影響を個別に確認したいためグループに含めない
+      # (Dependabot のデフォルト挙動により従来通り 1 件ずつ個別 PR となる)。
+      github-actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
