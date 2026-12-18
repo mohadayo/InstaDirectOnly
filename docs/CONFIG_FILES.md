@@ -14,6 +14,7 @@
 | [`.gitignore`](../.gitignore)           | 追跡対象外の生成物・ユーザローカルファイルを定義                    | `git status` / `git add` の挙動                       | Git                                                             |
 | [`.gitmessage`](../.gitmessage)         | コミットメッセージテンプレート（件名プレフィックス一覧付き）        | `git commit` 時のエディタ初期表示                     | Git（`git config commit.template` で有効化）                    |
 | [`.swift-format`](../.swift-format)     | swift-format のフォーマットルール / 行長 120 / 4 スペース           | `InstaDirectOnly/` / `InstaDirectOnlyTests/` の Swift | `make format` / swift-format CLI                                |
+| [`.swift-version`](../.swift-version)   | プロジェクトが前提とする Swift メジャーバージョン（単一行）         | Swift バージョン管理ツール / 外部 CI アクション       | `swiftenv` / `asdf-swift` / `.swift-version` 対応ツール         |
 | [`.typos.toml`](../.typos.toml)         | typos (スペルチェッカ) の allowlist / 対象外ファイル                | リポジトリ内の全テキスト（除外設定でバイナリ等を抑止）| `make typos` / `.github/workflows/typos.yml`                    |
 
 > `.github/` 配下のワークフロー・Issue/PR テンプレートなどは、ここではなく [`docs/CI.md`](./CI.md) と [`CONTRIBUTING.md`](../CONTRIBUTING.md) で扱います。
@@ -54,6 +55,16 @@
 - 公式 `swift-format` のルール集。`lineLength: 120` / `indentation.spaces: 4` / `fileScopedDeclarationPrivacy.accessLevel: "private"` などを明示。
 - CLI は `make format`（`swift-format --in-place --recursive InstaDirectOnly InstaDirectOnlyTests`）で実行されます。詳細は [`docs/DEV_COMMANDS.md`](./DEV_COMMANDS.md) を参照。
 - **編集時の注意**: ルールを厳格化した場合、既存コードへの影響範囲を把握するためにローカルで `make format` を実行し、差分の範囲を PR 本文に明示してください。
+
+### `.swift-version`
+
+- プロジェクトが前提とする Swift のメジャーバージョンを **単一行**で宣言するファイル。現在の値は `5.9` で、[`README.md`](../README.md) 冒頭バッジおよび「技術スタック」節の `Swift 5.9+` と一致させています。
+- 利用例:
+  - `swiftenv` / `asdf-swift` 等の Swift バージョン管理ツールは、カレントディレクトリに `.swift-version` があるとそれを自動選択します。
+  - 一部の CI アクションや JetBrains 系エディタも、プロジェクト直下の `.swift-version` を Swift バージョン検出のヒントに使います。
+- **編集時の注意**:
+  - 値を更新した際は [`README.md`](../README.md) 先頭のバッジ URL (`swift-5.9%2B.svg`) と「技術スタック」節の記述を合わせて更新してください。この 3 箇所が一次情報源です。
+  - 末尾改行を含む単一行フォーマット（例: `5.9\n`）を維持してください。コメント・空行・複数行は追加しない方針です（対応ツール側で正しくパースされない可能性があるため）。
 
 ### `.typos.toml`
 
