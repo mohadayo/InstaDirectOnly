@@ -13,6 +13,7 @@
 | [`.gitattributes`](../.gitattributes)   | 行末正規化 / バイナリ指定 / GitHub Linguist ヒント                  | `git add` 時の変換・GitHub 上の言語統計・diff 表示    | Git / GitHub（Linguist）                                        |
 | [`.gitignore`](../.gitignore)           | 追跡対象外の生成物・ユーザローカルファイルを定義                    | `git status` / `git add` の挙動                       | Git                                                             |
 | [`.gitmessage`](../.gitmessage)         | コミットメッセージテンプレート（件名プレフィックス一覧付き）        | `git commit` 時のエディタ初期表示                     | Git（`git config commit.template` で有効化）                    |
+| [`.markdownlint-cli2.jsonc`](../.markdownlint-cli2.jsonc) | markdownlint-cli2 の有効ルール / 対象グロブ / 除外設定            | `**/*.md`（`node_modules/` / `.git/` / `CHANGELOG.md` は除外）      | `.github/workflows/markdownlint.yml` / `markdownlint-cli2` CLI  |
 | [`.swift-format`](../.swift-format)     | swift-format のフォーマットルール / 行長 120 / 4 スペース           | `InstaDirectOnly/` / `InstaDirectOnlyTests/` の Swift | `make format` / swift-format CLI                                |
 | [`.swift-version`](../.swift-version)   | プロジェクトが前提とする Swift メジャーバージョン（単一行）         | Swift バージョン管理ツール / 外部 CI アクション       | `swiftenv` / `asdf-swift` / `.swift-version` 対応ツール         |
 | [`.typos.toml`](../.typos.toml)         | typos (スペルチェッカ) の allowlist / 対象外ファイル                | リポジトリ内の全テキスト（除外設定でバイナリ等を抑止）| `make typos` / `.github/workflows/typos.yml`                    |
@@ -49,6 +50,18 @@
   ```
 
 - **連携**: 推奨プレフィックスの一覧は [`CONTRIBUTING.md`](../CONTRIBUTING.md) の「コミットメッセージ」節とも整合させています。更新する場合は両者を同時に修正してください。
+
+### `.markdownlint-cli2.jsonc`
+
+- `markdownlint-cli2` の設定ファイル。`default: true` でベースの Markdown スタイルルールを有効にしつつ、日本語ドキュメントが中心である本リポジトリの事情に合わせて以下のルールを明示的に無効化・調整している。
+  - 無効化: `MD013`（行長制限）/ `MD026`（見出し末尾の句読点）/ `MD033`（インライン HTML）/ `MD034`（裸 URL）/ `MD036`（装飾を見出し代わりに使う検知）/ `MD040`（コードブロック言語指定）/ `MD041`（最初の行が見出し）/ `MD001`（見出し階層の飛び）
+  - 緩和: `MD024`（同名見出し）は `siblings_only: true` にして兄弟階層間のみ重複を禁止
+- 検査対象グロブは `**/*.md`、除外対象は `node_modules/**` / `.git/**` / `CHANGELOG.md`（履歴ファイルは過去の表記差を保持するため検査しない）。
+- CI の `.github/workflows/markdownlint.yml` が同一設定で Node.js 20 + `markdownlint-cli2@0.14.0` を `npx` 経由で実行する。ローカルで同等の検査を再現するには、プロジェクトルートで `npx --yes markdownlint-cli2@0.14.0` を実行する（`node`/`npx` が必要）。
+- **編集時の注意**:
+  - 無効化・調整したルールを戻す（有効化する）場合は、既存の Markdown 群がそのルール違反を持たないか先にローカルで確認してください。日本語ドキュメントが大量にあるため、`MD013`（行長）等を戻すと広範囲の書き換えが発生し得ます。
+  - 新しいルールを無効化する場合は、JSONC コメントで「なぜ無効化するのか」（日本語特有の記法・Xcode の Markdown プレビュー互換・既存記法を壊さないため等）を 1 行残してください。既存の無効化コメントがそのスタイルの参考になります。
+  - 新しい除外パスを `ignores` に追加する際は、CI ワークフロー `.github/workflows/markdownlint.yml` の `paths` トリガとは関心が別（`paths` はジョブを起動する条件、`ignores` は検査対象から外す設定）であることに注意してください。
 
 ### `.swift-format`
 
