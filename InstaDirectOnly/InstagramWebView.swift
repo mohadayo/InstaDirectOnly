@@ -366,6 +366,18 @@ struct InstagramWebView: UIViewRepresentable {
             case NSURLErrorHTTPTooManyRedirects,
                  NSURLErrorRedirectToNonExistentLocation:
                 return "リダイレクトが正しく解決できませんでした。時間をおいて再試行してください。"
+            case NSURLErrorBadURL,
+                 NSURLErrorUnsupportedURL:
+                // `NSURLErrorBadURL` (-1000): URL 文字列として構文不正。
+                // `NSURLErrorUnsupportedURL` (-1002): スキーム等が未対応。
+                // Instagram モバイル Web 版が返すリダイレクト先に、まれに
+                // 構文として壊れた URL（空の host・未知スキーム）が混じり得る。
+                // そのまま `localizedDescription` にフォールバックすると
+                // "unsupported URL" などの英語文言がオーバーレイに流れるため、
+                // 本アプリの日本語トーンに揃えた統一メッセージへ寄せる。
+                // ユーザ側に取れる具体的な操作が無いケースなので、再試行案内
+                // のみ添える。
+                return "読み込み先の URL を解釈できませんでした。時間をおいて再試行してください。"
             default:
                 break
             }
