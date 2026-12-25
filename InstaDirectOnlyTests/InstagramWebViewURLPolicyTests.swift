@@ -1110,6 +1110,35 @@ final class InstagramWebViewURLPolicyTests: XCTestCase {
         )
     }
 
+    func test_userFriendlyErrorMessage_badURL_mapsToMalformedURLMessage() {
+        // `NSURLErrorBadURL` は URL 文字列として構文不正。リダイレクト先に
+        // 壊れた URL が混ざった時などに発火し、`localizedDescription` に寄せると
+        // 英語ロケール下で "bad URL" 系メッセージが見えてしまう。
+        let error = NSError(
+            domain: NSURLErrorDomain,
+            code: NSURLErrorBadURL,
+            userInfo: nil
+        )
+        XCTAssertEqual(
+            InstagramWebView.userFriendlyErrorMessage(for: error),
+            "読み込み先の URL を解釈できませんでした。時間をおいて再試行してください。"
+        )
+    }
+
+    func test_userFriendlyErrorMessage_unsupportedURL_mapsToMalformedURLMessage() {
+        // `NSURLErrorUnsupportedURL` は未対応スキーム等。`NSURLErrorBadURL` と
+        // 同じバケットへ寄せる契約を回帰する（switch multi-case 列挙からの脱落検出）。
+        let error = NSError(
+            domain: NSURLErrorDomain,
+            code: NSURLErrorUnsupportedURL,
+            userInfo: nil
+        )
+        XCTAssertEqual(
+            InstagramWebView.userFriendlyErrorMessage(for: error),
+            "読み込み先の URL を解釈できませんでした。時間をおいて再試行してください。"
+        )
+    }
+
     func test_userFriendlyErrorMessage_unknownNSURLCode_fallsBackToLocalizedDescription() {
         // マッピング表に無い NSURLErrorDomain コードは、従来どおり
         // localizedDescription をそのまま返す。
