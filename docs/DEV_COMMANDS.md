@@ -11,7 +11,7 @@
 | タスク            | 目的                                                                 | 前提                                                        |
 | ----------------- | -------------------------------------------------------------------- | ----------------------------------------------------------- |
 | `make help`       | 利用可能なタスクを一覧表示（デフォルトターゲット）                   | なし                                                        |
-| `make setup`      | SwiftLint / swift-format / typos-cli / lychee を Homebrew で導入     | Homebrew                                                    |
+| `make setup`      | SwiftLint / swift-format / typos-cli / lychee / actionlint を Homebrew で導入 | Homebrew                                              |
 | `make build`      | Debug 構成で iOS Simulator 向けビルド                                | Xcode                                                       |
 | `make build-release` | Release 構成でビルド                                              | Xcode                                                       |
 | `make test`       | ユニットテストを実行                                                 | Xcode プロジェクトにテストターゲット登録済み（後述）        |
@@ -22,6 +22,7 @@
 | `make typos-fix`  | typos の自動修正（`--write-changes`）                                | 同上                                                        |
 | `make link-check` | `lychee` で Markdown のリンク切れを検査（CI と同じ引数を使用）       | `lychee`（`make setup` で導入可能）、ネットワーク接続       |
 | `make validate-cff` | `CITATION.cff` のスキーマ検証（CI と同じ `cffconvert --validate`、バージョンも `2.0.0` 固定） | `cffconvert`（`python -m pip install --user cffconvert==2.0.0`） |
+| `make actionlint` | GitHub Actions ワークフローを `actionlint` で静的解析（CI と同じ `actionlint -color`、`run:` 内 shellcheck も併走） | `actionlint`（`make setup` で導入可能）             |
 | `make clean`      | `xcodebuild clean` と `build` / `DerivedData` ディレクトリの削除     | Xcode                                                       |
 | `make open`       | `InstaDirectOnly.xcodeproj` を Xcode で開く                          | Xcode                                                       |
 | `make print-config` | 現在の変数値（`PROJECT` / `SCHEME` など）を表示                   | なし                                                        |
@@ -61,7 +62,7 @@ make print-config
 ### 1. 初回セットアップ
 
 ```bash
-# 開発ツールの導入（SwiftLint / swift-format / typos-cli / lychee）
+# 開発ツールの導入（SwiftLint / swift-format / typos-cli / lychee / actionlint）
 make setup
 
 # プロジェクトを Xcode で開く
@@ -105,6 +106,8 @@ make link-check
 CI と同じ条件で確認したい場合は `DESTINATION` を CI ワークフロー（`.github/workflows/`）と揃えてください。`make typos` は CI (`.github/workflows/typos.yml`) と同じ設定ファイル (`.typos.toml`) を参照するため、CI 失敗の切り分けにも使えます。`make link-check` も CI (`.github/workflows/link-check.yml`) と同じ `--accept` / `--timeout` / `--retry-wait-time` / `--max-retries` / `--max-concurrency` オプションで `lychee` を呼び出すため、同様の切り分け用途に使えます。
 
 `CITATION.cff` を編集した PR では、`validate-cff` ワークフロー (`.github/workflows/validate-cff.yml`) が CI で走ります。ローカルでも `make validate-cff` を実行すると同じ `cffconvert --validate` で事前検証できます（CI と同じ `cffconvert==2.0.0` を利用）。
+
+`.github/workflows/` 配下の YAML を編集した PR では、`actionlint` ワークフロー (`.github/workflows/actionlint.yml`) が CI で走ります。ローカルでも `make actionlint` を実行すると同じ `actionlint -color` で事前検証でき、`run:` ブロック内のシェルスクリプトも shellcheck 経由で併せて検査されます（CI と同条件）。
 
 ## `make test` の前提: テストターゲットの登録
 
@@ -167,6 +170,9 @@ lychee \
 
 # make validate-cff と等価
 cffconvert --infile CITATION.cff --validate
+
+# make actionlint と等価
+actionlint -color
 ```
 
 ## 関連ドキュメント

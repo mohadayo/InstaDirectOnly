@@ -120,6 +120,21 @@ link-check: ## Markdown のリンク切れを lychee で検査 (要: brew instal
 		--exclude-mail \
 		'./**/*.md'
 
+# ===== GitHub Actions workflow lint =====
+# `.github/workflows/actionlint.yml` が CI で走らせる actionlint と
+# 同じ `actionlint -color` をローカルで実行できるようにする。CI 失敗の
+# 切り分けや、ワークフロー YAML / `run:` ブロックのシェルスクリプトを
+# 編集した際の事前確認で使う。
+# actionlint は内部で shellcheck を活用するため、`run:` 内シェル
+# スクリプトの誤りも併せて検査される（CI と同条件）。
+.PHONY: actionlint
+actionlint: ## actionlint による GitHub Actions ワークフロー静的解析 (要: brew install actionlint)
+	@command -v actionlint >/dev/null 2>&1 || { \
+		echo "actionlint が見つかりません。'brew install actionlint' を実行するか、'make setup' でまとめて導入してください。"; \
+		exit 1; \
+	}
+	actionlint -color
+
 # ===== CITATION.cff validation =====
 # `.github/workflows/validate-cff.yml` が CI で走らせる
 # `cffconvert --infile CITATION.cff --validate` と同じスキーマ検証を
@@ -139,7 +154,7 @@ open: ## Xcode でプロジェクトを開く
 	open $(PROJECT)
 
 .PHONY: setup
-setup: ## 開発ツール (SwiftLint / swift-format / typos-cli / lychee) を Homebrew で導入
+setup: ## 開発ツール (SwiftLint / swift-format / typos-cli / lychee / actionlint) を Homebrew で導入
 	@command -v brew >/dev/null 2>&1 || { \
 		echo "Homebrew が見つかりません。https://brew.sh/ を参照してインストールしてください。"; \
 		exit 1; \
@@ -148,6 +163,7 @@ setup: ## 開発ツール (SwiftLint / swift-format / typos-cli / lychee) を Ho
 	@brew list swift-format >/dev/null 2>&1 || brew install swift-format
 	@brew list typos-cli    >/dev/null 2>&1 || brew install typos-cli
 	@brew list lychee       >/dev/null 2>&1 || brew install lychee
+	@brew list actionlint   >/dev/null 2>&1 || brew install actionlint
 
 .PHONY: print-config
 print-config: ## 現在の変数値を表示 (デバッグ用)
