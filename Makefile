@@ -139,7 +139,7 @@ open: ## Xcode でプロジェクトを開く
 	open $(PROJECT)
 
 .PHONY: setup
-setup: ## 開発ツール (SwiftLint / swift-format / typos-cli / lychee) を Homebrew で導入
+setup: ## 開発ツール (SwiftLint / swift-format / typos-cli / lychee / cffconvert) をまとめて導入
 	@command -v brew >/dev/null 2>&1 || { \
 		echo "Homebrew が見つかりません。https://brew.sh/ を参照してインストールしてください。"; \
 		exit 1; \
@@ -148,6 +148,19 @@ setup: ## 開発ツール (SwiftLint / swift-format / typos-cli / lychee) を Ho
 	@brew list swift-format >/dev/null 2>&1 || brew install swift-format
 	@brew list typos-cli    >/dev/null 2>&1 || brew install typos-cli
 	@brew list lychee       >/dev/null 2>&1 || brew install lychee
+	@# cffconvert は Python 製 (pip) のため brew の対象外。CI
+	@# (`.github/workflows/validate-cff.yml`) と同じ `cffconvert==2.0.0` を
+	@# `python3 -m pip install --user` で導入し、`make validate-cff` の前提
+	@# ツールを揃える。python3 が未導入の環境ではスキップし、既存の brew
+	@# 由来のツール導入までは成功扱いにする。
+	@if command -v python3 >/dev/null 2>&1; then \
+		command -v cffconvert >/dev/null 2>&1 || \
+			python3 -m pip install --user --disable-pip-version-check "cffconvert==2.0.0"; \
+	else \
+		echo "[setup] python3 が見つからないため cffconvert の導入をスキップしました。"; \
+		echo "[setup] 'brew install python' などで python3 を導入後に 'make setup' を再実行するか、"; \
+		echo "[setup] 'make validate-cff' のヘルプに従って個別に導入してください。"; \
+	fi
 
 .PHONY: print-config
 print-config: ## 現在の変数値を表示 (デバッグ用)

@@ -11,7 +11,7 @@
 | タスク            | 目的                                                                 | 前提                                                        |
 | ----------------- | -------------------------------------------------------------------- | ----------------------------------------------------------- |
 | `make help`       | 利用可能なタスクを一覧表示（デフォルトターゲット）                   | なし                                                        |
-| `make setup`      | SwiftLint / swift-format / typos-cli / lychee を Homebrew で導入     | Homebrew                                                    |
+| `make setup`      | SwiftLint / swift-format / typos-cli / lychee を Homebrew で導入し、`cffconvert==2.0.0` を `pip --user` で導入 | Homebrew（ならびに任意で `python3`。python3 が無い環境では cffconvert の導入のみスキップし、他のツール導入は成功扱い） |
 | `make build`      | Debug 構成で iOS Simulator 向けビルド                                | Xcode                                                       |
 | `make build-release` | Release 構成でビルド                                              | Xcode                                                       |
 | `make test`       | ユニットテストを実行                                                 | Xcode プロジェクトにテストターゲット登録済み（後述）        |
@@ -21,7 +21,7 @@
 | `make typos`      | `crate-ci/typos` によるスペルチェック（CI と同じ `.typos.toml` を使用） | `typos`（`make setup` で導入可能）                        |
 | `make typos-fix`  | typos の自動修正（`--write-changes`）                                | 同上                                                        |
 | `make link-check` | `lychee` で Markdown のリンク切れを検査（CI と同じ引数を使用）       | `lychee`（`make setup` で導入可能）、ネットワーク接続       |
-| `make validate-cff` | `CITATION.cff` のスキーマ検証（CI と同じ `cffconvert --validate`、バージョンも `2.0.0` 固定） | `cffconvert`（`python -m pip install --user cffconvert==2.0.0`） |
+| `make validate-cff` | `CITATION.cff` のスキーマ検証（CI と同じ `cffconvert --validate`、バージョンも `2.0.0` 固定） | `cffconvert`（`make setup` で導入可能。手動導入は `python -m pip install --user cffconvert==2.0.0`） |
 | `make clean`      | `xcodebuild clean` と `build` / `DerivedData` ディレクトリの削除     | Xcode                                                       |
 | `make open`       | `InstaDirectOnly.xcodeproj` を Xcode で開く                          | Xcode                                                       |
 | `make print-config` | 現在の変数値（`PROJECT` / `SCHEME` など）を表示                   | なし                                                        |
@@ -61,7 +61,9 @@ make print-config
 ### 1. 初回セットアップ
 
 ```bash
-# 開発ツールの導入（SwiftLint / swift-format / typos-cli / lychee）
+# 開発ツールの導入（SwiftLint / swift-format / typos-cli / lychee / cffconvert）
+# cffconvert は Python 製のため、python3 が存在する環境で pip --user により
+# 追加導入される（python3 が無い場合は cffconvert のみスキップ）。
 make setup
 
 # プロジェクトを Xcode で開く
