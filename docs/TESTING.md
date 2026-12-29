@@ -103,17 +103,23 @@ _ = cancellable
 
 ## 7. CI 連動
 
-`../Makefile` に集約された下記ターゲットを CI と手元で同じコマンドで叩けるようにする。
+`../Makefile` に集約された下記ターゲットを CI と手元で同じコマンドで叩けるようにする。各ターゲットは `.github/workflows/` 配下の対応ワークフローと同一設定 (バージョン・引数・設定ファイル) で走るため、CI 失敗をローカルでそのまま再現できる。
 
 ```
-make build      # ビルドのみ
-make test       # 単体・UI テスト実行
-make lint       # SwiftLint (導入後)
-make format     # swift-format による整形
+make build         # ビルドのみ
+make test          # 単体・UI テスト実行
+make lint          # SwiftLint (導入後)
+make format        # swift-format による整形
+make typos         # typos ワークフローと同じ .typos.toml を使ったスペルチェック
+make link-check    # link-check ワークフローと同じ lychee 引数での Markdown リンク検査
+make validate-cff  # validate-cff ワークフローと同じ cffconvert==2.0.0 による CITATION.cff スキーマ検証
 ```
 
-CI が落ちたらまず手元で `make test` を再現する。差が出るときは Xcode のバージョン差 / Derived Data / 実行スキームの差 / 実機とシミュレータの差を順に切り分ける。詳細は `TROUBLESHOOTING.md` を参照する。
+各ターゲットの前提ツール (`swiftlint` / `swift-format` / `typos-cli` / `lychee` / `cffconvert`) は `make setup` でまとめて導入できる (`cffconvert` のみ Homebrew 外のため `python -m pip install --user cffconvert==2.0.0` を別途推奨)。各ターゲットの引数や上書き可能な変数は [`docs/DEV_COMMANDS.md`](./DEV_COMMANDS.md) を参照する。
+
+CI が落ちたらまず手元で該当ターゲットを再現する (テストが落ちていれば `make test`、typo なら `make typos`、など)。差が出るときは Xcode のバージョン差 / Derived Data / 実行スキームの差 / 実機とシミュレータの差を順に切り分ける。詳細は `TROUBLESHOOTING.md` を参照する。
 
 ## 変更履歴
 
 - 2026-08: 初版作成。
+- 2026-12: 「7. CI 連動」節に `make typos` / `make link-check` / `make validate-cff` を追記し、各ターゲットが `.github/workflows/` の対応ワークフローと同一設定で走ることを明記。
