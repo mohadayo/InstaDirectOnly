@@ -77,6 +77,19 @@ format: ## swift-format を実行 (要: brew install swift-format)
 	}
 	swift-format --in-place --recursive InstaDirectOnly InstaDirectOnlyTests
 
+# `make format` の非破壊版。swift-format の `lint` サブコマンドで、
+# `.swift-format` に沿った違反を検出するのみでファイルは書き換えない。
+# CI でのフォーマット検査や pre-commit フック、PR 前のセルフチェックで使う。
+# `--strict` を付けて、`.swift-format` の `rules` で任意扱いのルールも
+# CI 相当の厳格さで違反として報告させる (ローカルと CI の挙動を揃える目的)。
+.PHONY: format-check
+format-check: ## swift-format lint (非破壊・strict) で書式違反を検出 (要: brew install swift-format)
+	@command -v swift-format >/dev/null 2>&1 || { \
+		echo "swift-format が見つかりません。'brew install swift-format' を実行するか、'make setup' でまとめて導入してください。"; \
+		exit 1; \
+	}
+	swift-format lint --recursive --strict InstaDirectOnly InstaDirectOnlyTests
+
 # ===== Spell check =====
 # `.github/workflows/typos.yml` が CI で走らせる `crate-ci/typos` と同じ設定
 # (`.typos.toml`) をローカルで実行できるようにする。CI 失敗の切り分けや

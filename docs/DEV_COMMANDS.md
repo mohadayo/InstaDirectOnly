@@ -18,6 +18,7 @@
 | `make lint`       | SwiftLint による静的解析                                             | `swiftlint`（`make setup` で導入可能）                      |
 | `make lint-fix`   | SwiftLint の自動修正                                                 | 同上                                                        |
 | `make format`     | `InstaDirectOnly` / `InstaDirectOnlyTests` 配下を swift-format で整形 | `swift-format`（`make setup` で導入可能）                   |
+| `make format-check` | swift-format の `lint` サブコマンドで書式違反を検出（非破壊・`--strict`） | 同上                                                        |
 | `make typos`      | `crate-ci/typos` によるスペルチェック（CI と同じ `.typos.toml` を使用） | `typos`（`make setup` で導入可能）                        |
 | `make typos-fix`  | typos の自動修正（`--write-changes`）                                | 同上                                                        |
 | `make link-check` | `lychee` で Markdown のリンク切れを検査（CI と同じ引数を使用）       | `lychee`（`make setup` で導入可能）、ネットワーク接続       |
@@ -90,11 +91,14 @@ make typos-fix
 
 ```bash
 make clean         # 生成物をクリアしてからやり直す
+make format-check  # 非破壊で書式違反を検出（ワーキングツリーは書き換えない）
 make lint
 make typos
 make build
 make test
 ```
+
+> `make format-check` はワーキングツリーを書き換えません。違反が報告された場合は `make format` で一括修正してから再実行してください。CI でフォーマット検査ジョブを追加する際にも、同じコマンドを再利用できます。
 
 Markdown ファイルを編集した PR では、CI の `link-check` ワークフローが落ちていないかをローカルで事前確認できます（外部ネットワークへの到達を伴います）。
 
@@ -146,6 +150,9 @@ xcodebuild \
 
 # make format と等価
 swift-format --in-place --recursive InstaDirectOnly InstaDirectOnlyTests
+
+# make format-check と等価 (非破壊・strict モード)
+swift-format lint --recursive --strict InstaDirectOnly InstaDirectOnlyTests
 
 # make lint と等価
 swiftlint lint --quiet
