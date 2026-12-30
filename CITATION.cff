@@ -23,8 +23,8 @@ abstract: >-
 authors:
   - given-names: "moha"
     alias: "mohadayo"
-repository-code: "https://github.com/mohadayo/instadirectonly"
-url: "https://github.com/mohadayo/instadirectonly"
+repository-code: "https://github.com/mohadayo/InstaDirectOnly"
+url: "https://github.com/mohadayo/InstaDirectOnly"
 license: MIT
 keywords:
   - ios
