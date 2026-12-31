@@ -242,6 +242,41 @@ final class UserFriendlyErrorMessageTests: XCTestCase {
         )
     }
 
+    // MARK: - URL 構文不正
+
+    func test_badURL_mentionsURL() {
+        // `NSURLErrorBadURL` (-1000) は URL 文字列として構文不正のケース。
+        // Instagram モバイル Web 版が返すリダイレクト先に、まれに構文として
+        // 壊れた URL（空の host・未知スキーム）が混じり得る経路。
+        // 実装側は英語の `localizedDescription` ("unsupported URL" 等) が
+        // オーバーレイに流れないよう、日本語トーンの統一文言へ寄せる契約。
+        // 当該 switch arm 誤削除や別アームへの統合ミスを検知するために
+        // キーワード「URL」「解釈」を回帰する。
+        let error = makeError(domain: NSURLErrorDomain, code: NSURLErrorBadURL)
+        let message = InstagramWebView.userFriendlyErrorMessage(for: error)
+        XCTAssertTrue(
+            message.contains("URL"),
+            "URL 構文不正メッセージから『URL』キーワードが脱落している"
+        )
+        XCTAssertTrue(
+            message.contains("解釈"),
+            "URL 構文不正メッセージから『解釈』キーワードが脱落している"
+        )
+    }
+
+    func test_unsupportedURL_sharesBadURLMessage() {
+        // `NSURLErrorUnsupportedURL` (-1002) はスキーム等が未対応のケース。
+        // `NSURLErrorBadURL` と同じ日本語文言に集約する契約を回帰する
+        // (switch の該当 case を片方だけ別アームに移すミスを検知する)。
+        let badURL = makeError(domain: NSURLErrorDomain, code: NSURLErrorBadURL)
+        let unsupported = makeError(domain: NSURLErrorDomain, code: NSURLErrorUnsupportedURL)
+        XCTAssertEqual(
+            InstagramWebView.userFriendlyErrorMessage(for: unsupported),
+            InstagramWebView.userFriendlyErrorMessage(for: badURL),
+            "NSURLErrorUnsupportedURL が NSURLErrorBadURL と同じ文言に集約されていない"
+        )
+    }
+
     // MARK: - フォールバック
 
     func test_unknownNSURLErrorCode_fallsBackToLocalizedDescription() {
