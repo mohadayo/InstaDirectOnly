@@ -147,6 +147,64 @@ final class UserFriendlyErrorMessageTests: XCTestCase {
         XCTAssertTrue(message.contains("安全な接続"))
     }
 
+    // `userFriendlyErrorMessage(for:)` の TLS / 証明書 switch arm は、
+    // `NSURLErrorSecureConnectionFailed` / `NSURLErrorServerCertificateUntrusted`
+    // に加えて以下 6 コードも同一文言（「安全な接続を確立できませんでした」）に
+    // 集約している。arm 分割・コード脱落の silent regression を検知するため、
+    // 残りコードも個別に回帰する。
+
+    func test_serverCertificateHasBadDate_sharesSecureConnectionMessage() {
+        // 証明書の日付不正（期限切れ等）も「安全な接続」文言に集約する契約。
+        let error = makeError(domain: NSURLErrorDomain, code: NSURLErrorServerCertificateHasBadDate)
+        let message = InstagramWebView.userFriendlyErrorMessage(for: error)
+        XCTAssertTrue(message.contains("安全な接続"))
+    }
+
+    func test_serverCertificateHasUnknownRoot_sharesSecureConnectionMessage() {
+        // 未知のルート認証局の証明書も「安全な接続」文言に集約する契約。
+        let error = makeError(
+            domain: NSURLErrorDomain,
+            code: NSURLErrorServerCertificateHasUnknownRoot
+        )
+        let message = InstagramWebView.userFriendlyErrorMessage(for: error)
+        XCTAssertTrue(message.contains("安全な接続"))
+    }
+
+    func test_serverCertificateNotYetValid_sharesSecureConnectionMessage() {
+        // 有効期間開始前（端末時計のズレ等）の証明書も「安全な接続」文言に集約する契約。
+        let error = makeError(
+            domain: NSURLErrorDomain,
+            code: NSURLErrorServerCertificateNotYetValid
+        )
+        let message = InstagramWebView.userFriendlyErrorMessage(for: error)
+        XCTAssertTrue(message.contains("安全な接続"))
+    }
+
+    func test_clientCertificateRejected_sharesSecureConnectionMessage() {
+        // クライアント証明書がサーバに拒否されたケースも「安全な接続」文言に集約する契約。
+        let error = makeError(domain: NSURLErrorDomain, code: NSURLErrorClientCertificateRejected)
+        let message = InstagramWebView.userFriendlyErrorMessage(for: error)
+        XCTAssertTrue(message.contains("安全な接続"))
+    }
+
+    func test_clientCertificateRequired_sharesSecureConnectionMessage() {
+        // クライアント証明書を要求されたが提示できないケースも「安全な接続」文言に集約する契約。
+        let error = makeError(domain: NSURLErrorDomain, code: NSURLErrorClientCertificateRequired)
+        let message = InstagramWebView.userFriendlyErrorMessage(for: error)
+        XCTAssertTrue(message.contains("安全な接続"))
+    }
+
+    func test_appTransportSecurityRequiresSecureConnection_sharesSecureConnectionMessage() {
+        // App Transport Security (ATS) が HTTPS を要求しているケースも
+        // 「安全な接続」文言に集約する契約。
+        let error = makeError(
+            domain: NSURLErrorDomain,
+            code: NSURLErrorAppTransportSecurityRequiresSecureConnection
+        )
+        let message = InstagramWebView.userFriendlyErrorMessage(for: error)
+        XCTAssertTrue(message.contains("安全な接続"))
+    }
+
     // MARK: - 認証系
 
     func test_networkAuthenticationRequired_mentionsAuthentication() {
@@ -218,6 +276,24 @@ final class UserFriendlyErrorMessageTests: XCTestCase {
         XCTAssertTrue(message.contains("サーバから不正な応答"))
     }
 
+    // サーバ応答不正 switch arm には以下 2 コードも集約されているが、既存テストでは
+    // 回帰されていなかった。arm 分割・コード脱落の silent regression 検知のため
+    // 個別に回帰する。
+
+    func test_cannotDecodeContentData_sharesBadServerResponseMessage() {
+        // コンテンツエンコーディング処理後のデコード失敗も「サーバから不正な応答」文言に集約する契約。
+        let error = makeError(domain: NSURLErrorDomain, code: NSURLErrorCannotDecodeContentData)
+        let message = InstagramWebView.userFriendlyErrorMessage(for: error)
+        XCTAssertTrue(message.contains("サーバから不正な応答"))
+    }
+
+    func test_cannotParseResponse_sharesBadServerResponseMessage() {
+        // HTTP 応答のパース失敗（ヘッダ不正等）も「サーバから不正な応答」文言に集約する契約。
+        let error = makeError(domain: NSURLErrorDomain, code: NSURLErrorCannotParseResponse)
+        let message = InstagramWebView.userFriendlyErrorMessage(for: error)
+        XCTAssertTrue(message.contains("サーバから不正な応答"))
+    }
+
     // MARK: - リダイレクト
 
     func test_httpTooManyRedirects_mentionsRedirect() {
@@ -228,6 +304,17 @@ final class UserFriendlyErrorMessageTests: XCTestCase {
             message.contains("リダイレクト"),
             "多重リダイレクトメッセージから『リダイレクト』キーワードが脱落している"
         )
+    }
+
+    func test_redirectToNonExistentLocation_sharesRedirectMessage() {
+        // 存在しない場所への再ダイレクトも「リダイレクト」文言に集約する契約。
+        // `NSURLErrorHTTPTooManyRedirects` と同一 switch arm に居ることを回帰する。
+        let error = makeError(
+            domain: NSURLErrorDomain,
+            code: NSURLErrorRedirectToNonExistentLocation
+        )
+        let message = InstagramWebView.userFriendlyErrorMessage(for: error)
+        XCTAssertTrue(message.contains("リダイレクト"))
     }
 
     // MARK: - 通話中
